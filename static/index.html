@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <meta name="description" content="Notes Copilot — local-first RAG over your college notes, with citations.">
+  <title>Notes Copilot — RAG for your college notes</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H17a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 18.5z"/>
+            <path d="M9 8h6M9 12h6M9 16h3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Notes Copilot</h1>
+          <p>RAG for your syllabus</p>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <strong id="doc-count">0</strong>
+          <span>docs</span>
+        </div>
+        <div class="stat">
+          <strong id="chunk-count">0</strong>
+          <span>chunks</span>
+        </div>
+        <div class="status-pill" id="provider-pill" title="Answer generation mode">
+          <span class="status-dot"></span>
+          <span id="provider-label">Connecting</span>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <span>Your notes</span>
+        <button class="text-btn" id="upload-btn" type="button">+ Add</button>
+      </div>
+
+      <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Upload a document">
+        <input type="file" id="file-input" accept=".pdf,.txt,.md,.markdown,.docx" hidden>
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/>
+          <path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>
+        </svg>
+        <p><strong>Drop a file</strong> or click to browse</p>
+        <span>PDF, DOCX, MD, TXT · max 15 MB</span>
+      </div>
+
+      <div class="doc-list" id="doc-list" aria-live="polite"></div>
+
+      <div class="sidebar-foot">
+        <button class="ghost-btn wide" id="demo-btn" type="button">Load sample notes</button>
+        <p>Local-first. Files stay on this machine unless you connect an LLM.</p>
+      </div>
+    </aside>
+
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <button class="icon-btn" id="menu-btn" type="button" aria-label="Open notes menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+          <span>Notes Copilot</span>
+        </div>
+
+        <div class="topbar-title">
+          <span class="eyebrow">ASK YOUR NOTES</span>
+          <h2>Study smarter, cite everything.</h2>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="ghost-btn" id="clear-chat" type="button">Clear chat</button>
+          <button class="ghost-btn mobile-only" id="sources-toggle" type="button">Sources</button>
+        </div>
+      </header>
+
+      <section class="chat" id="chat">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H17a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 18.5z"/>
+              <path d="M9 8h6M9 12h6M9 16h3"/>
+            </svg>
+          </div>
+          <h3>Your notes,<br><em>with receipts.</em></h3>
+          <p>Upload lecture notes, textbooks, or lab manuals. Ask a question and every answer points back to the exact passage.</p>
+          <div class="suggestions" id="suggestions">
+            <button type="button" data-question="What is deadlock and what are its four conditions?">Deadlock conditions</button>
+            <button type="button" data-question="Explain 3NF with an example.">3NF example</button>
+            <button type="button" data-question="What is the difference between TCP and UDP?">TCP vs UDP</button>
+            <button type="button" data-question="How does paging work?">Paging</button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+
+      <div class="composer-wrap">
+        <form class="composer" id="chat-form">
+          <textarea id="question" rows="1" placeholder="Ask something from your notes..." maxlength="2000" aria-label="Ask a question"></textarea>
+          <button class="send-btn" id="send-btn" type="submit" aria-label="Send question">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h13m0 0-5-5m5 5-5 5"/>
+            </svg>
+          </button>
+        </form>
+        <p class="composer-hint">Enter to send · Shift + Enter for a new line · Answers are grounded in your uploads</p>
+      </div>
+    </main>
+
+    <aside class="sources-panel" id="sources-panel">
+      <div class="sources-head">
+        <div>
+          <span class="eyebrow">GROUNDING</span>
+          <h2>Sources</h2>
+        </div>
+        <button class="icon-btn mobile-only" id="close-sources" type="button" aria-label="Close sources">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sources-empty" id="sources-empty">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H17a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 18.5z"/>
+            <path d="M8.5 9h7M8.5 13h7M8.5 17h4"/>
+          </svg>
+        </div>
+        <p>Citations from your answer will appear here.</p>
+        <span>Click any source to read the full passage.</span>
+      </div>
+
+      <div class="sources-list" id="sources-list"></div>
+    </aside>
+  </div>
+
+  <div class="modal" id="source-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="icon-btn modal-close" id="modal-close" type="button" aria-label="Close source">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+      <span class="eyebrow">CITED PASSAGE</span>
+      <h3 id="modal-title"></h3>
+      <p class="modal-meta" id="modal-meta"></p>
+      <div class="modal-text" id="modal-text"></div>
+      <button class="ghost-btn" id="modal-copy" type="button">Copy passage</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
